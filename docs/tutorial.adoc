@@ -1,0 +1,167 @@
+= Tutorial: run a plugin in your own ChRIS
+:toc: preamble
+:toclevels: 1
+
+In this tutorial you upload a file to _ChRIS_, run a plugin on it, and find the result. Then you add a plugin of your own and run that. You need a running miniChRIS; the link:../README.md#how-to-use-it[README] shows how to start one.
+
+Two sets of files appear below, and they are separate:
+
+* *Your computer* has the files you see in your own terminal.
+* *_ChRIS_ storage* has the files you see in ARGUS. A path there starts with `/home/chris`, which the console shortens to `~`.
+
+== 1. Make a file to upload
+
+In a terminal on your computer:
+
+[source,shell]
+----
+echo "hello ChRIS" > hello.txt
+----
+
+== 2. Upload it
+
+. Open http://localhost:4180 and log in as `chris`, password `chris1234`.
+. Press *OPEN HOME*. This opens your files in _ChRIS_ storage, and a menu on the left.
+. Press *CONSOLE* in the menu, and make a folder:
++
+[source,shell]
+----
+mkdir ~/uploads/first
+cd ~/uploads/first
+----
++
+The listing below the console now shows `~/uploads/first`, which is empty.
+. Click the narrow bright bar at the right edge of the listing. It opens a drawer of buttons.
+. Press *UPLOAD*, and choose `hello.txt` from your computer.
+
+The console confirms the upload, and the file appears in the listing:
+
+----
+putting hello.txt in /home/chris/uploads/first…
+✓ /home/chris/uploads/first/hello.txt
+----
+
+== 3. Run a plugin on it
+
+`pl-simpledsapp` is a small demonstration plugin. It copies every file it is given and puts a prefix in front of the name. In the console, still in `~/uploads/first`, type:
+
+[source,shell]
+----
+pl-simpledsapp --prefix demo-
+----
+
+A plugin runs on the folder you are in, so there is no need to name the input. The console reports progress. After about 20 seconds it shows:
+
+----
+feed 1 "first" — finishedSuccessfully · 2 nodes
+pl-dircopy_1  finishedSuccessfully
+└─ pl-simpledsapp_2  finishedSuccessfully
+----
+
+You ran one plugin and _ChRIS_ shows two. An analysis in _ChRIS_, called a _feed_, always starts with a step that brings the data in. That step is the plugin `pl-dircopy`, and it was added for you. `pl-simpledsapp` then ran on its output. The numbers `1` and `2` count the plugin runs in this _ChRIS_, so yours are higher if you have run something before.
+
+== 4. Find the result
+
+Each run keeps its output in a folder of its own, inside the folder of the run before it:
+
+[source,shell]
+----
+cat ~/feeds/feed_1/pl-dircopy_1/pl-simpledsapp_2/data/home_chris_uploads_first/demo-hello.txt
+----
+
+----
+hello ChRIS
+----
+
+The folder `home_chris_uploads_first` is named after the place the data came from, `/home/chris/uploads/first`. The file is `demo-hello.txt` because the prefix was `demo-`.
+
+To copy the result to your computer, open the file in the listing with a double-click and press *DOWNLOAD*.
+
+== 5. Add a plugin of your own
+
+A plugin is a container image that follows a few rules. This step makes a very small one. For real work, start from the https://github.com/FNNDSC/python-chrisapp-template[plugin template], which sets up tests and releases too.
+
+On your computer, make a directory `pl-hello` with three files. The plugin itself is `hello.py`:
+
+[source,python]
+----
+from argparse import ArgumentParser
+from pathlib import Path
+
+from chris_plugin import chris_plugin
+
+parser = ArgumentParser()
+parser.add_argument("--name", default="ChRIS", type=str, help="who to greet")
+
+
+@chris_plugin(parser=parser, title="Hello")
+def main(options, inputdir: Path, outputdir: Path):
+    (outputdir / "hello.txt").write_text(f"Hello, {options.name}\n")
+----
+
+`setup.py` gives it a name, a version and a command:
+
+[source,python]
+----
+from setuptools import setup
+
+setup(
+    name="pl-hello",
+    version="0.0.1",
+    description="Says hello",
+    author="me",
+    author_email="me@example.org",
+    url="https://example.org",
+    license="MIT",
+    py_modules=["hello"],
+    install_requires=["chris_plugin==0.4.0"],
+    entry_points={"console_scripts": ["hello=hello:main"]},
+)
+----
+
+`Dockerfile` puts it in an image:
+
+[source,dockerfile]
+----
+FROM docker.io/library/python:3.12-slim
+WORKDIR /src
+COPY . .
+RUN pip install .
+CMD ["hello"]
+----
+
+Build the image:
+
+[source,shell]
+----
+docker build -t localhost/me/pl-hello:0.0.1 pl-hello
+----
+
+The image stays on your computer. The `localhost/` in front says that it does not come from a registry.
+
+Now tell miniChRIS about it. Add one line at the end of the file `chrisomatic.yml` in your `miniChRIS-docker` directory, lined up with the plugins above it:
+
+[source,yaml]
+----
+    - localhost/me/pl-hello:0.0.1
+----
+
+Run `./minichris.sh` again. It leaves the running services alone and registers what is new. Your plugin is in the list it prints, with a check mark.
+
+== 6. Run your plugin
+
+In the ARGUS console:
+
+[source,shell]
+----
+cd ~/uploads/first
+pl-hello --name World
+----
+
+When it has finished, the output folder has a file `hello.txt` that says `Hello, World`. Find it as in step 4; the feed and run numbers are in the console's report.
+
+== Where to go next
+
+* xref:concepts.adoc[Concepts] explains what happened behind these steps.
+* xref:how-to.adoc[How to] has instructions for adding published plugins, using the PACS services, and more.
+* The https://github.com/FNNDSC/python-chrisapp-template[plugin template] is the place to start a real plugin.

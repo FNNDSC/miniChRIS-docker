@@ -12,7 +12,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: JS unit tests
         run: node wrapper.js test
       - name: miniChRIS
@@ -38,3 +38,24 @@ jobs:
           set -e
           assert_has pl-mri-preview
           assert_has pl-re-sub
+
+  web-interface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build the web interface from this commit
+        run: docker compose build porter
+      - name: Start miniChRIS as a person would
+        run: CI=false ./minichris.sh
+      - name: Log in
+        run: |
+          status="$(
+            curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --retry 10 --retry-all-errors \
+              -H 'Origin: http://localhost:4180' \
+              -d username=chris -d password=chris1234 http://localhost:4180/login
+          )"
+          echo "$status"
+          [[ "$status" = "303 "*"/greet/"* ]]
+      - name: Stop
+        if: always()
+        run: ./unmake.sh

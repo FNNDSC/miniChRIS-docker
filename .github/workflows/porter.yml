@@ -1,0 +1,51 @@
+# Publishes ghcr.io/fnndsc/minichris-porter, the web interface, with the latest porter from npm.
+name: Porter image
+
+on:
+  push:
+    branches: [ master ]
+    paths: [ "porter/**", ".github/workflows/porter.yml" ]
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compare the latest release with the published image
+        id: version
+        run: |
+          version="$(npm view @fnndsc/porter version)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] &&
+              docker buildx imagetools inspect "ghcr.io/fnndsc/minichris-porter:$version" > /dev/null 2>&1; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-qemu-action@v4
+        if: steps.version.outputs.build == 'true'
+      - uses: docker/setup-buildx-action@v4
+        if: steps.version.outputs.build == 'true'
+      - uses: docker/login-action@v4
+        if: steps.version.outputs.build == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        if: steps.version.outputs.build == 'true'
+        with:
+          context: porter
+          platforms: linux/amd64,linux/arm64
+          build-args: PORTER_VERSION=${{ steps.version.outputs.version }}
+          push: true
+          tags: |
+            ghcr.io/fnndsc/minichris-porter:latest
+            ghcr.io/fnndsc/minichris-porter:${{ steps.version.outputs.version }}

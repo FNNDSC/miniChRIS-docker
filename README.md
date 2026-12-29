@@ -3,222 +3,103 @@
 [![CI badge](https://github.com/FNNDSC/miniChRIS-docker/workflows/CI/badge.svg)](https://github.com/FNNDSC/miniChRIS-docker/actions?query=workflow%3ACI)
 [![MIT license](https://img.shields.io/github/license/FNNDSC/miniChRIS-docker)](LICENSE)
 
-Run a demo of _ChRIS_. https://chrisproject.org/
+## What this is
 
-## Abstract
+[_ChRIS_](https://chrisproject.org) is an open-source system for running analysis programs, called _plugins_, over data. You upload files, choose a plugin, and _ChRIS_ runs it in a container, keeps the results, and records how each result was made. It grew up in medical imaging, but a plugin can compute anything.
 
-_ChRIS_ is an open-source platform facilitating cloud-based medical compute.
-This repository, _miniChRIS-docker_, provides a docker-compose based distribution
-of the _ChRIS_ system including:
+miniChRIS is a complete _ChRIS_ that runs on one computer. One command starts the server, its database, the service that runs plugins, and a web interface, all as Docker containers.
 
-- _ChRIS_ backend ([ChRIS_ultron_backEnd](https://github.com/fnndsc/CHRIS_ultron_backEnd) a.k.a. CUBE)
-- _ChRIS_ frontend ([ChRIS_ui](https://github.com/FNNDSC/ChRIS_ui))
-- compute controller ([pfcon](https://github.com/FNNDSC/pfcon))
-- process manager ([pman](https://github.com/FNNDSC/pman))
-- chrisomatic ([chrisomatic](https://github.com/FNNDSC/chrisomatic))
-- Orthanc server https://www.orthanc-server.com/
-- pfdcm ([pfdcm](https://github.com/FNNDSC/pfdcm))
-- oxidicom ([oxidicom](https://github.com/FNNDSC/oxidicom))
-- hasura ([Hasura](https://hasura.io))
+## Why it exists
 
-Image tags are pinned to stable versions, so _miniChRIS_ might be
-out-of-date with development versions of _ChRIS_ components.
-Please visit the repositories linked above for instructions
-on how to run development environments for the latest versions.
+A _ChRIS_ is made of about a dozen cooperating services. Installing them one at a time is a poor way to find out whether _ChRIS_ is useful to you. miniChRIS starts versions that are known to work together, already configured, with a few plugins installed.
 
-#### Which ChRIS???
+People use it to:
 
-- _miniChRIS-docker_ is the easiest, fastest, and most portable way to run a "demo" of _ChRIS_.
-- [ChRIS_ultron_backEnd](https://github.com/FNNDSC/ChRIS_ultron_backEnd) runs the _ChRIS_ backend in development mode and works with either Docker or Podman.
-- [fnndsc/charts](https://chrisproject.org/docs/run/helm) Helm repository is for production.
+- **try _ChRIS_** on their own computer, with nothing to configure;
+- **test a plugin** they are writing in a real _ChRIS_, before anyone else sees it;
+- **test software that talks to _ChRIS_** in GitHub Actions, where it runs as a single step.
 
 > [!CAUTION]
-> _miniChRIS_ is not suitable for production. It contains hard-coded secrets and insecure defaults.
+> miniChRIS is for demonstration and testing only. Its passwords are published in this repository, and several of its ports, including the _ChRIS_ server's, can be reached from your network. Do not put real patient data in it. To run _ChRIS_ in production, use the [Helm chart](https://chrisproject.org/docs/run/helm).
 
-### System Requirements
+## How to use it
 
-_miniChRIS_ requires docker-compose version v2.6 or above.
+You need git and Docker, with Docker Compose 2.6 or later. `docker compose version` prints the version you have.
 
-## Quick Start
+### 1. Start it
 
-```bash
+```shell
 git clone https://github.com/FNNDSC/miniChRIS-docker.git
 cd miniChRIS-docker
 ./minichris.sh
 ```
 
-By default, only some of _ChRIS_ is enabled. Optional components can be started afterwards using
-[Docker Compose Profiles](https://docs.docker.com/compose/profiles/). e.g.
+The first start downloads several gigabytes of container images, so its length depends on your connection. Later starts take under a minute. When it is done, the last line is:
+
+```
+miniChRIS is ready: open http://localhost:4180 and log in as chris, password chris1234
+```
+
+### 2. Log in
+
+Open http://localhost:4180 and log in with the user name `chris` and the password `chris1234`. You see the dashboard of ARGUS, the web interface of _ChRIS_:
+
+![The ARGUS dashboard](docs/images/dashboard.png)
+
+### 3. Run a plugin
+
+Press **OPEN HOME**, and then **CONSOLE** in the menu on the left. The console is a command line inside _ChRIS_: its files are the files stored in _ChRIS_, not the ones on your computer. List the installed plugins:
 
 ```shell
-# start PACS query and retrieve services
-docker compose --profile pacs up -d
-
-# start the Hasura GraphQL engine and database event triggers
-docker compose --profile hasura up -d
+ls /bin
 ```
 
-## Usage
-
-A default superuser `chris:chris1234` is created.
-
-website        | URL
----------------|-----
-ChRIS_ui       | http://localhost:8020/
-ChRIS admin    | http://localhost:8000/chris-admin/
-Orthanc        | http://localhost:8042/
-
-### Default Logins
-
-website      | username | password
--------------|----------|----------
-ChRIS        | chris    | chris1234
-
-### Start
-
-```bash
-./minichris.sh
+```
+pl-dircopy-v3.0.0            pl-simpledsapp-v2.1.5
+pl-topologicalcopy-v2.0.0    pl-tsdircopy-v2.0.0
+pl-unstack-folders-v1.0.0
 ```
 
-### Stop
+The [tutorial](docs/tutorial.adoc) continues from here: it uploads a file, runs one of these plugins on it, finds the result, and then adds a plugin of your own. It takes about fifteen minutes.
 
-```bash
+### 4. Stop it
+
+```shell
 ./unmake.sh
 ```
 
-### Not Working?
+This removes the containers **and all the data** in this miniChRIS: users, uploaded files and results. To stop it and keep the data, see [Stop without losing data](docs/how-to.adoc#stop-without-losing-data).
 
-1. Make sure you have `docker` and `docker-compose` both installed and working properly.
-2. Stop all running containers.
-3. No process should be bound to ports 5005, 5010, 5055, 8000, 8010, 8020, 8021
+## Addresses and logins
 
-#### Still Not Working?
+| What | Address | User name | Password |
+|---|---|---|---|
+| ARGUS, the web interface | http://localhost:4180 | `chris` | `chris1234` |
+| The _ChRIS_ API | http://localhost:8000/api/v1/ | `chris` | `chris1234` |
+| Administration pages | http://localhost:8000/chris-admin/ | `chris` | `chris1234` |
+| Orthanc, a small PACS ([optional](docs/how-to.adoc#use-the-pacs-services)) | http://localhost:8042 | none | none |
 
-Try `docker compose down -v --remove-orphans`.
+## In GitHub Actions
 
-### Add Plugins to CUBE
-
-Plugins are added to _ChRIS_ via the Django admin dashboard.
-Documentation: https://chrisproject.org/docs/tutorials/upload_plugin#using-the-django-dashboard
-
-Alternatively, plugins can be added declaratively.
-A common use case would be to run locally built Python
-[`chris_plugin`](https://github.com/FNNDSC/chris_plugin)-based
-_ChRIS_ plugins. These can be added using `chrisomatic` by
-listing their (docker) image tags. For example, if your local image
-was built with the tag `localhost/myself/pl-workinprogress` by running
-
-```shell
-docker build -t localhost/myself/pl-workinprogress .
-```
-
-The bottom of your `chrisomatic.yml` file should look like
+This repository is also a GitHub Action. It starts a _ChRIS_ for the rest of the job, and removes it when the job ends:
 
 ```yaml
-  plugins:
-    - name: pl-dircopy
-      version: 2.1.1
-    - name: pl-tsdircopy
-      version: 1.2.1
-    - name: pl-topologicalcopy
-      version: 0.2
-    - name: pl-simpledsapp
-      version: 2.1.0
-    - localhost/myself/pl-workinprogress
-```
-
-After modifying `chrisomatic.yml`, apply the changes by rerunning `./minichris.sh`
-
-For details, see https://github.com/FNNDSC/chrisomatic#plugins-and-pipelines
-
-## Github Actions
-
-*miniChRIS* can be used as a step in GitHub Actions workflows to spin up
-an ephemeral instance of the ChRIS backend and its ancillary services
-for the purpose of end-to-end testing.
-
-```yaml
-on: [push]
-
 jobs:
-  hello_world_job:
+  test:
     runs-on: ubuntu-latest
-    name: Do nothing useful
     steps:
-    - name: setup CUBE
-      id: cube
-      uses: FNNDSC/miniChRIS-docker@master
-    - name: make a request
-      run: curl -u chris:chris1234 http://localhost:8000/api/v1/
+      - uses: FNNDSC/miniChRIS-docker@master
+        with:
+          plugins: |
+            ghcr.io/fnndsc/pl-re-sub:1.1.1
+      - run: curl -u chris:chris1234 http://localhost:8000/api/v1/
 ```
 
-### Adding Plugins
+[Use miniChRIS in GitHub Actions](docs/how-to.adoc#use-minichris-in-github-actions) explains the inputs.
 
-`plugins` should be a whitespace-separated list of plugin identifiers.
-Lines starting with `#` are treated as comments and ignored.
-Plugin identifiers are interpreted by _chrisomatic_ as described here:
-https://github.com/fnndsc/chrisomatic#plugins-and-pipelines
+## Documentation
 
-#### Example
-
-```yaml
-on: [push]
-
-jobs:
-  hello_world_job:
-    runs-on: ubuntu-latest
-    name: Do nothing useful
-    steps:
-    - name: setup CUBE
-      id: cube
-      uses: FNNDSC/miniChRIS-docker@master
-      with:
-        plugins: |
-          https://chrisstore.co/api/v1/plugins/157/
-          pl-lung_cnp
-          ghcr.io/fnndsc/pl-re-sub:1.1.1
-```
-
-### Optimization
-
-Suppose you want to run a test which needs the _CUBE_ server, database, and oxidicom, but you don't need to be able to run plugins.
-You can omit the workers and pfcon from startup, which can improve startup speeds and reduce memory usage.
-
-```yaml
-on: [push]
-
-jobs:
-  hello_world_job:
-    runs-on: ubuntu-latest
-    name: Do nothing useful
-    steps:
-    - name: setup CUBE
-      id: cube
-      uses: FNNDSC/miniChRIS-docker@master
-      with:
-        services: chris oxidicom
-```
-
-### Examples
-
-- [FNNDSC/ChRIS_ui/.github/workflows/tests.yml](https://github.com/FNNDSC/ChRIS_ui/blob/0b7e4c5c5ae9dec9c44ea68db85373d2df403b64/.github/workflows/tests.yml#L21-L27) uses _miniChRIS_ for testing using [Cypress](https://cypress.io)
-- [FNNDSC/cookicutter-chrisapp/.github/workflows/test.yml](https://github.com/FNNDSC/cookiecutter-chrisapp/blob/16db74860e8201f3d201183961eadc39116ce8a7/.github/workflows/test.yml#L31) uses _mihiChRIS_ for end-to-end testing.
-- [FNNDSC/cni-store-proxy/package.json](https://github.com/FNNDSC/cni-store-proxy/blob/master/package.json) uses _miniChRIS_ as a git submodule for a local dev environment.
-
-## About _miniChRIS_
-
-### Goals
-
-- fast and minimal
-- practical for E2E testing
-
-### Non-Goals
-
-- production use
-- back-end development environment
-
-### Performance
-
-`./minichris.sh` takes 30-60 seconds on a decent laptop (quad-core, 8GB memory, SSD)
-and takes 2-3 minutes in [Github Actions' Ubuntu VMs](https://github.com/FNNDSC/miniChRIS/actions).
-
+- [Tutorial](docs/tutorial.adoc): upload a file, run a plugin on it, and add a plugin of your own.
+- [Concepts](docs/concepts.adoc): what each container does, what happens when a plugin runs, and where files are kept.
+- [How to](docs/how-to.adoc): instructions for single tasks, such as adding plugins, using the PACS services, reaching miniChRIS from another computer, and upgrading.
+- [Troubleshooting](docs/troubleshooting.adoc): error messages, with their causes and fixes.

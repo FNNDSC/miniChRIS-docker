@@ -47,7 +47,7 @@ function setIsPost() {
 function getInputServices() {
   const inputServices = process.env['INPUT_SERVICES'];
   if (inputServices) {
-    return inputServices.split(/\s+/);
+    return inputServices.split(/\s+/).filter((name) => name !== '');
   }
   return [];
 }

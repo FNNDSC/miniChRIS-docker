@@ -3,9 +3,11 @@
 
 cd $(dirname "$(readlink -f "$0")")
 
+cube_url="${CUBE_URL:-http://localhost:8000/api/v1}"
+
 set -x
 
-ok_statuses=(created waiting scheduled started registeringFiles)
+ok_statuses=(created waiting copying scheduled started uploading registeringFiles)
 
 function is_ok() {
   for ok in "${ok_statuses[@]}"; do
@@ -21,19 +23,19 @@ set -e
 
 # assert that chrisomatic plugin registration worked
 curl -su 'chris:chris1234' \
-  'http://localhost:8000/api/v1/plugins/search/?name_exact=pl-simpledsapp' \
+  "$cube_url/plugins/search/?name_exact=pl-simpledsapp" \
   | grep -q 'fnndsc/pl-simpledsapp:2.1.5'
 
 # log in
 token=$(
-  curl -s 'http://localhost:8000/api/v1/auth-token/' \
+  curl -s "$cube_url/auth-token/" \
     -H 'Content-Type:application/json' \
     --data '{"username":"chris","password":"chris1234"}' \
     | jq -r '.token'
 )
 
 # upload a file
-curl -s 'http://localhost:8000/api/v1/userfiles/' \
+curl -s "$cube_url/userfiles/" \
   -H 'Accept: application/vnd.collection+json' \
   -H "Authorization: Token $token" \
   -F 'upload_path=home/chris/uploads/wow-upload-01/LICENSE' \
@@ -41,7 +43,7 @@ curl -s 'http://localhost:8000/api/v1/userfiles/' \
 
 # find the plugin ID for pl-dircopy
 inst_url=$(
-  curl -s 'http://localhost:8000/api/v1/plugins/search/?name_exact=pl-dircopy' \
+  curl -s "$cube_url/plugins/search/?name_exact=pl-dircopy" \
     -H "Authorization: Token $token" \
     -H 'Accept: application/json' | jq -r '.results[0].instances'
 )
@@ -59,8 +61,8 @@ job_url=$(echo $feed | jq -r .url)
 
 # wait for job to finish, timeout after 5 minutes
 { set +x; } 2> /dev/null
-for i in {0..60}; do
-  sleep 5
+for i in {1..300}; do
+  sleep 1
   job=$(
     curl -s "$job_url" \
       -H "Authorization: Token $token" \
