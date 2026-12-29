@@ -1,0 +1,193 @@
+= How to
+:toc: preamble
+:toc-title: Tasks
+:toclevels: 1
+
+Each section is one task, and you can read it on its own. Commands are typed in a terminal on your computer, in the `miniChRIS-docker` directory, unless the text says otherwise.
+
+[[add-plugins]]
+== Add plugins
+
+The plugins that miniChRIS installs are listed at the end of `chrisomatic.yml`. Add a line for each one you want, lined up with the others:
+
+[source,yaml]
+----
+  plugins:
+    - name: pl-dircopy
+      version: 3.0.0
+    # ...
+    - pl-mri-preview                     # <1>
+    - ghcr.io/fnndsc/pl-re-sub:1.1.1     # <2>
+    - localhost/me/pl-hello:0.0.1        # <3>
+----
+<1> The name of a published plugin.
+<2> A container image in a registry.
+<3> An image you built on this computer.
+
+Then apply the change:
+
+[source,shell]
+----
+./minichris.sh
+----
+
+The https://github.com/FNNDSC/chrisomatic#plugins-and-pipelines[chrisomatic documentation] describes every form a line can take.
+
+If you rebuild an image, give it a new version. _ChRIS_ keeps the description of a version that is already registered.
+
+[[use-the-pacs-services]]
+== Use the PACS services
+
+A PACS is the server a hospital keeps its medical images on. miniChRIS can start a small one, Orthanc, with the services that move images from it into _ChRIS_:
+
+[source,shell]
+----
+docker compose --profile pacs up -d
+----
+
+. *Put images in Orthanc.* Open http://localhost:8042, which has no login, and upload DICOM files there. From a terminal:
++
+[source,shell]
+----
+curl http://localhost:8042/instances -H 'Content-Type: application/dicom' --data-binary @image.dcm
+----
+
+. *Look for them from ChRIS.* In the ARGUS console, search by patient ID:
++
+[source,shell]
+----
+pacs query PatientID:DEMO001
+----
++
+----
+@PAT1  Demo^Synthetic (ID: DEMO001)
+  @STD1  Synthetic   20260101   MR   acc ACC001
+    @SER1  Noise [MR] 1 files
+----
+
+. *Bring them into ChRIS.* The query ends by printing a line that starts with `pull`. Type that line. The images are then in _ChRIS_ storage, under `/SERVICES/PACS/MINICHRISORTHANC`.
+
+To query a different PACS, describe it in `pfdcm-services/pacs.json`. That PACS must also be told to send images to this computer on port 11111, with the name (AE title) `ChRIS`.
+
+[[use-minichris-in-github-actions]]
+== Use miniChRIS in GitHub Actions
+
+Add this repository as a step. When the step ends, _ChRIS_ is running and the plugins are registered. When the job ends, everything is removed.
+
+[source,yaml]
+----
+- uses: FNNDSC/miniChRIS-docker@master
+----
+
+`@master` gives you every change as soon as it is merged. To decide yourself when to upgrade, use a commit in place of `master`.
+
+The API is at `http://localhost:8000/api/v1/`, with the user `chris` and the password `chris1234`. The web interface is not started.
+
+`plugins`:: Plugins to add to the default ones, one on each line, in any form that <<add-plugins>> shows. An image that an earlier step built with `docker build` works too:
++
+[source,yaml]
+----
+- run: docker build -t localhost/me/pl-hello:0.0.1 .
+- uses: FNNDSC/miniChRIS-docker@master
+  with:
+    plugins: |
+      localhost/me/pl-hello:0.0.1
+----
+
+`services`:: The Compose services to start, separated by spaces. Without it, the default ones are started. Naming fewer is faster. The services that the named ones depend on are started too. For example, a test that needs the API but runs no plugins can use:
++
+[source,yaml]
+----
+- uses: FNNDSC/miniChRIS-docker@master
+  with:
+    services: chris
+----
+
+[[run-without-the-web-interface]]
+== Run without the web interface
+
+[source,shell]
+----
+CI=true ./minichris.sh
+----
+
+This starts what GitHub Actions gets: the API, and no ARGUS.
+
+[[reach-it-from-another-computer]]
+== Reach it from another computer
+
+The web interface accepts connections only from the computer it runs on, because it includes a terminal and its password is public. To use it from another computer, forward the port over SSH. On the computer with the browser:
+
+[source,shell]
+----
+ssh -L 4180:localhost:4180 you@server
+----
+
+`server` is the computer that runs miniChRIS. While this connection is open, http://localhost:4180 in your browser reaches it.
+
+[[stop-without-losing-data]]
+== Stop without losing data
+
+[source,shell]
+----
+docker compose --profile '*' stop
+----
+
+`./minichris.sh` starts it again, with everything as you left it. `./unmake.sh` is different: it deletes the data.
+
+[[upgrade]]
+== Upgrade
+
+The versions of the services are fixed in `docker-compose.yml`, so they change when you update this repository. The web interface is the exception: it follows the latest release.
+
+Upgrade by starting over. *This deletes everything in your miniChRIS*, so download any results you want to keep first:
+
+[source,shell]
+----
+./unmake.sh
+git pull
+docker compose --profile ui pull --ignore-buildable
+./minichris.sh
+----
+
+To move only the web interface to the latest release, and keep your data:
+
+[source,shell]
+----
+docker compose build --pull --no-cache porter
+./minichris.sh
+----
+
+[[use-hasura]]
+== Use Hasura
+
+https://hasura.io[Hasura] is a GraphQL server. This one is connected to CUBE's database.
+
+[source,shell]
+----
+docker compose --profile hasura up -d
+----
+
+Its console is at http://localhost:8090. No tables are published at first: choose them in the console, under *Data*.
+
+[[see-the-logs]]
+== See the logs
+
+[source,shell]
+----
+docker compose logs -f chris worker pfcon
+----
+
+These three have most of what matters when a plugin does not run. xref:concepts.adoc[Concepts] says what each service does. The output of a plugin itself is in ARGUS, under *RUNS*.
+
+[[test-that-it-works]]
+== Test that it works
+
+`test.sh` uploads a file, runs a plugin on it, and compares the result. It needs `curl` and `jq`.
+
+[source,shell]
+----
+./test.sh && echo works
+----
+
+To test a _ChRIS_ at another address, set `CUBE_URL`, for example `CUBE_URL=http://server:8000/api/v1`.

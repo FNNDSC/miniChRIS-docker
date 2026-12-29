@@ -10,4 +10,4 @@ pls=$(docker ps -q -a -f 'label=org.chrisproject.miniChRIS=plugininstance')
 [ -z "$pls" ] || docker rm -fv $pls
 
 # stop and remove everything
-docker compose --profile pacs --profile pflink --profile hasura down -v
+docker compose --profile '*' down -v --remove-orphans

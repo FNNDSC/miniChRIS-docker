@@ -1,6 +1,6 @@
 # an ephemeral instance of ChRIS backend services for local development
 #
-# warning: /var/run/docker.sock is mounted into some services (notably pman)
+# warning: /var/run/docker.sock is mounted into some services (notably pfcon, which runs plugins)
 
 services:
   chrisomatic:
@@ -17,7 +17,7 @@ services:
       - local
 
   db_migrate:
-    image: ghcr.io/fnndsc/cube:6.11.0
+    image: ghcr.io/fnndsc/cube:6.12.0
     command: python manage.py migrate --noinput
     env_file: secrets.env
     volumes:
@@ -30,7 +30,7 @@ services:
 
   chris:
     container_name: chris
-    image: ghcr.io/fnndsc/cube:6.11.0
+    image: ghcr.io/fnndsc/cube:6.12.0
     ports:
       - "8000:8000"
     volumes:
@@ -40,6 +40,11 @@ services:
         condition: service_completed_successfully
       queue:
         condition: service_healthy
+      cache:
+        condition: service_healthy
+      # chrisomatic registers pfcon with CUBE, and CUBE checks that it answers
+      pfcon:
+        condition: service_started
       cube-nonroot-user-volume-fix:
         condition: service_completed_successfully
     networks:
@@ -49,8 +54,8 @@ services:
       org.chrisproject.role: "ChRIS_ultron_backEnd"
       org.chrisproject.miniChRIS: "miniChRIS"
   worker:
-    image: ghcr.io/fnndsc/cube:6.11.0
-    command: celery -A core worker -c 4 -l info -Q main1,main2
+    image: ghcr.io/fnndsc/cube:6.12.0
+    command: celery -A core worker -c 4 -l info -Q submit,status,register,register_large,delete,cleanup,pacs
     volumes:
       - chris_files:/data:rw
     env_file: secrets.env
@@ -58,6 +63,8 @@ services:
       db_migrate:
         condition: service_completed_successfully
       queue:
+        condition: service_healthy
+      cache:
         condition: service_healthy
       pfcon:
         condition: service_started
@@ -67,7 +74,7 @@ services:
     networks:
       - local
   worker_periodic:
-    image: ghcr.io/fnndsc/cube:6.11.0
+    image: ghcr.io/fnndsc/cube:6.12.0
     command: celery -A core worker -c 2 -l info -Q periodic
     volumes:
       - chris_files:/data:rw
@@ -77,13 +84,15 @@ services:
         condition: service_completed_successfully
       queue:
         condition: service_healthy
+      cache:
+        condition: service_healthy
       cube-nonroot-user-volume-fix:
         condition: service_completed_successfully
     restart: unless-stopped
     networks:
       - local
   scheduler:
-    image: ghcr.io/fnndsc/cube:6.11.0
+    image: ghcr.io/fnndsc/cube:6.12.0
     command: celery -A core beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
     volumes:
       - chris_files:/data:rw
@@ -92,6 +101,8 @@ services:
       db_migrate:
         condition: service_completed_successfully
       queue:
+        condition: service_healthy
+      cache:
         condition: service_healthy
       cube-nonroot-user-volume-fix:
         condition: service_completed_successfully
@@ -120,85 +131,91 @@ services:
     networks:
       - local
     healthcheck:
-      test: rabbitmq-diagnostics -q ping
+      # not "ping", which succeeds before RabbitMQ accepts connections
+      test: rabbitmq-diagnostics -q check_port_connectivity
       start_period: 20s
       retries: 3
       timeout: 10s
       interval: 5s
 
+  # CUBE's shared cache. CUBE requires it to be a different server from the queue.
+  cache:
+    image: ghcr.io/dragonflydb/dragonfly:v2.0.2
+    command: ["--version_check=false", "--cache_mode=true", "--dbfilename=", "--proactor_threads=1", "--maxmemory=256mb"]
+    ulimits:
+      memlock: -1
+    tmpfs:
+      - /data
+    restart: unless-stopped
+    networks:
+      - local
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 2s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+
   pfcon:
     container_name: pfcon
-    image: ghcr.io/fnndsc/pfcon:5.2.3
+    image: ghcr.io/fnndsc/pfcon:7.0.0
     environment:
-      COMPUTE_SERVICE_URL: http://pman:5010/api/v1/
-      SECRET_KEY: secret
+      SECRET_KEY: minichris-demo-secret-not-for-production
       PFCON_USER: pfcon
       PFCON_PASSWORD: pfcon1234
       PFCON_INNETWORK: "true"
       STORAGE_ENV: fslink
       STOREBASE_MOUNT: /var/local/storeBase
+      CONTAINER_ENV: docker
+      CONTAINER_USER: "1001:0"
+      ENABLE_HOME_WORKAROUND: "yes"
+      # unmake.sh finds leftover plugin containers by this label
+      JOB_LABELS: "org.chrisproject.miniChRIS=plugininstance"
+      REMOVE_JOBS: "yes"
+      # copies, uploads and deletes files for each job; same version as pfcon
+      PFCON_OP_IMAGE: ghcr.io/fnndsc/pfconopjob:7.0.0
     ports:
-      - "5005:5005"
+      # this machine only: pfcon controls Docker, and its password is public
+      - "127.0.0.1:5005:5005"
     volumes:
       - chris_files:/var/local/storeBase
+      - /var/run/docker.sock:/var/run/docker.sock:rw
+    userns_mode: host
     networks:
       local:
         aliases:
           - pfcon.host
-      remote:
     labels:
       org.chrisproject.role: "pfcon"
-    user: "1001"
     depends_on:
       cube-nonroot-user-volume-fix:
         condition: service_completed_successfully
 
-  pman:
-    image: ghcr.io/fnndsc/pman:6.2.0
-    container_name: pman
+  # The web interface: porter signs people in and serves ARGUS.
+  porter:
+    image: ghcr.io/fnndsc/minichris-porter:latest
+    build: ./porter
     environment:
-      CONTAINER_ENV: docker
-      CONTAINER_USER: "1001:"
-      ENABLE_HOME_WORKAROUND: "yes"
-      JOB_LABELS: "org.chrisproject.miniChRIS=plugininstance"
-      SECRET_KEY: secret
-      REMOVE_JOBS: "yes"
+      PORTER_CUBE_URL: http://chris:8000/api/v1/
+      PORTER_HOST: 0.0.0.0
+      PORTER_PORT: "4180"
+      PORTER_STATE_DIR: /var/lib/porter/sessions
+      PORTER_SECRET: minichris-demo-secret-not-for-production
+    ports:
+      # this machine only: the interface includes a terminal, and the password is public
+      - "127.0.0.1:4180:4180"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:rw
+      - porter:/var/lib/porter
     depends_on:
-      # see https://github.com/FNNDSC/pman/blob/v6.2.0/README.md#how-storage-works
-      - pfcon
-    ports:
-      - "5010:5010"
+      - chris
+    restart: unless-stopped
     networks:
-      remote:
-    userns_mode: "host"
-    labels:
-      org.chrisproject.role: "pman"
-
-  chris_ui:
-    image: ghcr.io/fnndsc/chris_ui:d65741e
-    environment:
-      # https://chrisproject.org/docs/run/chris_ui#environment-variables
-      CHRIS_UI_URL: http://${HOSTNAME:-localhost}:8000/api/v1/
-      PFDCM_URL: http://${HOSTNAME:-localhost}:4005
-      OHIF_URL: http://${HOSTNAME:-localhost}:8042/ohif/
-      SERVER_PORT: "8020"
-      SERVER_LOG_REMOTE_ADDRESS: "true"
-      SERVER_HEALTH: "true"
-    ports:
-      - "8020:8020"
-    user: "100100:100100"
-    group_add: [ root ]
-    healthcheck:
-      test: ["CMD", "wget", "--spider", "http://127.0.0.1:8020/health"]
-      interval: 5s
-      timeout: 2s
-      retries: 3
-      start_period: 10s
+      - local
+    profiles:
+      - ui
 
   orthanc:
-    image: docker.io/jodogne/orthanc-plugins:1.12.7
+    image: docker.io/jodogne/orthanc-plugins:1.12.9
     volumes:
       - ./orthanc.json:/etc/orthanc/orthanc.json:ro
       - orthanc:/var/lib/orthanc/db
@@ -212,7 +229,7 @@ services:
       - orthanc
 
   pfdcm:
-    image: ghcr.io/fnndsc/pfdcm:3.1.2
+    image: ghcr.io/fnndsc/pfdcm:3.1.22
     container_name: pfdcm
     environment:
       MAX_WORKERS: 1
@@ -224,6 +241,7 @@ services:
       - "4005:4005"
     networks:
       - pacs
+      - local  # CUBE sends PACS queries to pfdcm
     user: "1001"
     profiles:
       - pacs
@@ -232,11 +250,12 @@ services:
         condition: service_completed_successfully
 
   oxidicom:
-    image: ghcr.io/fnndsc/oxidicom:3.0.0
+    image: ghcr.io/fnndsc/oxidicom:3.1.0
     environment:
       # https://chrisproject.org/docs/oxidicom/deployment#environment-variables
       OXIDICOM_FILES_ROOT: /data
       OXIDICOM_AMQP_ADDRESS: amqp://queue:5672
+      OXIDICOM_QUEUE_NAME: pacs
       OXIDICOM_NATS_ADDRESS: nats:4222
       OXIDICOM_SCP_AET: ChRIS
       OXIDICOM_SCP_PROMISCUOUS: "true"
@@ -244,7 +263,7 @@ services:
       OXIDICOM_LISTENER_PORT: 11111
       RUST_LOG: oxidicom=info
       OXIDICOM_PROGRESS_INTERVAL: 100ms
-      OXIDICOM_DEV_SLEEP: 150ms  # throttle performance, so that we can see what's going on in ChRIS_ui
+      OXIDICOM_DEV_SLEEP: 150ms  # throttle performance, so that we can watch the progress
     ports:
       - "11111:11111"
     volumes:
@@ -256,6 +275,7 @@ services:
       - pacs
     user: 1001:0
     stop_signal: SIGKILL
+    restart: unless-stopped
     depends_on:
       queue:
         condition: service_healthy
@@ -279,56 +299,6 @@ services:
       retries: 3
       timeout: 2s
       interval: 2s
-
-  pfbridge:
-    image: docker.io/fnndsc/pfbridge:3.7.2
-    container_name: pfbridge
-    environment:
-      MAX_WORKERS: 1
-      PFLINK_USERNAME: pflink
-      PFLINK_PASSWORD: pflink1234
-      NAME: PFDCMLOCAL
-      PACSNAME: orthanc
-      CUBEANDSWIFTKEY: local
-    ports:
-      - "33333:33333"
-    networks:
-      local:
-      pflink:
-    profiles:
-      - pflink
-
-  pflink:
-    image: docker.io/fnndsc/pflink:settings-39e91ed
-    container_name: pflink
-    restart: unless-stopped
-    environment:
-      PFDCM_NAME: "NOTPFDCMLOCAL"  # work around for hard-coded edge case
-      PFLINK_MONGODB: "mongodb://pflink-db:27017"
-      PFLINK_PFDCM: "http://pfdcm:4005"
-      PFLINK_PORT: "4010"
-    ports:
-      - "4010:4010"
-    networks:
-      local:
-      pflink:
-    depends_on:
-      - pflink-db
-    profiles:
-      - pflink
-
-  pflink-db:
-    image: mongo
-    environment:
-      - PUID=1000
-      - PGID=1000
-    volumes:
-      - pflink-db-data:/data/db
-    restart: unless-stopped
-    networks:
-      pflink:
-    profiles:
-      - pflink
 
   graphql-engine:
     image: docker.io/hasura/graphql-engine:v2.41.0
@@ -438,10 +408,7 @@ services:
 networks:
   local:
     name: minichris-local
-  remote:
   pacs:
-  monitoring:
-  pflink:
 
 volumes:
   chris_files:
@@ -449,7 +416,5 @@ volumes:
   db_data:
   orthanc:
   pfdcm:
-  grafana_data:
-  openobserve_data:
-  pflink-db-data:
+  porter:
   hasura-db-data:
