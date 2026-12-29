@@ -11,13 +11,15 @@ miniChRIS is a complete _ChRIS_ that runs on one computer. One command starts th
 
 ## Why it exists
 
-A _ChRIS_ is made of about a dozen cooperating services. Installing them one at a time is a poor way to find out whether _ChRIS_ is useful to you. miniChRIS starts versions that are known to work together, already configured, with a few plugins installed.
+A _ChRIS_ is not one program. It is about a dozen cooperating services: a server, a database, a queue, workers, something to run the plugins, something to look at the results. Setting those up one by one is a lot to ask of someone who only wants to know what _ChRIS_ is, or whether their plugin works in it.
 
-People use it to:
+miniChRIS removes that step. It aspires to be the shortest path from nothing to a real, working _ChRIS_: clone, run one script, log in. The versions are known to work together, everything is configured, and a few plugins are already installed.
 
-- **try _ChRIS_** on their own computer, with nothing to configure;
-- **test a plugin** they are writing in a real _ChRIS_, before anyone else sees it;
-- **test software that talks to _ChRIS_** in GitHub Actions, where it runs as a single step.
+It serves three kinds of people:
+
+- **You are curious about _ChRIS_.** Run it on your own computer, look around, and delete it when you are done.
+- **You are writing a plugin.** Test it in a real _ChRIS_ before anyone else sees it.
+- **You are writing software that talks to _ChRIS_.** Use miniChRIS as a single step in GitHub Actions, and test against the real thing.
 
 > [!CAUTION]
 > miniChRIS is for demonstration and testing only. Its passwords are published in this repository, and several of its ports, including the _ChRIS_ server's, can be reached from your network. Do not put real patient data in it. To run _ChRIS_ in production, use the [Helm chart](https://chrisproject.org/docs/run/helm).

@@ -61,7 +61,7 @@ job_url=$(echo $feed | jq -r .url)
 
 # wait for job to finish, timeout after 5 minutes
 { set +x; } 2> /dev/null
-for i in {1..300}; do
+for _ in {1..300}; do
   sleep 1
   job=$(
     curl -s "$job_url" \
