@@ -42,6 +42,9 @@ services:
         condition: service_healthy
       cache:
         condition: service_healthy
+      # chrisomatic registers pfcon with CUBE, and CUBE checks that it answers
+      pfcon:
+        condition: service_started
       cube-nonroot-user-volume-fix:
         condition: service_completed_successfully
     networks:
@@ -128,7 +131,8 @@ services:
     networks:
       - local
     healthcheck:
-      test: rabbitmq-diagnostics -q ping
+      # not "ping", which succeeds before RabbitMQ accepts connections
+      test: rabbitmq-diagnostics -q check_port_connectivity
       start_period: 20s
       retries: 3
       timeout: 10s
@@ -271,6 +275,7 @@ services:
       - pacs
     user: 1001:0
     stop_signal: SIGKILL
+    restart: unless-stopped
     depends_on:
       queue:
         condition: service_healthy
