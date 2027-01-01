@@ -44,9 +44,15 @@ miniChRIS is ready: open http://localhost:4180 and log in as chris, password chr
 
 ### 2. Log in
 
-Open http://localhost:4180 and log in with the user name `chris` and the password `chris1234`. You see the dashboard of `ARGUS`, the web interface of _ChRIS_:
+Open http://localhost:4180 and log in with the user name `chris` and the password `chris1234`:
+
+![The login page](docs/images/login.png)
+
+You then see the dashboard of `ARGUS`, the web interface of _ChRIS_:
 
 ![The ARGUS dashboard](docs/images/dashboard.png)
+
+The look is inspired by LCARS, the computer screens of _Star Trek_. It is a working design and not a decorative skin: the colored blocks are the controls. They are the menu, the headings and the buttons, and they show where you are. The [tutorial](docs/tutorial.adoc#the-look-of-argus) explains how to read them, and shows `PHAROS`, a second look.
 
 ### 3. Run a plugin
 
