@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+title: miniChRIS
+version: 2.0.0
+type: software
+license: MIT
+repository-code: https://github.com/FNNDSC/miniChRIS-docker
+url: https://chrisproject.org
+authors:
+  - family-names: Zhang
+    given-names: Jennings
+    orcid: https://orcid.org/0000-0001-6473-3316
+  - family-names: Pienaar
+    given-names: Rudolph
+    orcid: https://orcid.org/0000-0002-8684-3185
+keywords:
+  - ChRIS
+  - medical imaging
+  - containers
+  - Docker Compose
+  - GitHub Actions
+abstract: >-
+  miniChRIS is a complete ChRIS that runs on one computer. One command starts
+  the server, its database, the service that runs plugins, and a web interface,
+  all as Docker containers. It is for demonstration, plugin development and
+  testing, and can be used as a step in GitHub Actions.

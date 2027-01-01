@@ -44,13 +44,13 @@ miniChRIS is ready: open http://localhost:4180 and log in as chris, password chr
 
 ### 2. Log in
 
-Open http://localhost:4180 and log in with the user name `chris` and the password `chris1234`. You see the dashboard of ARGUS, the web interface of _ChRIS_:
+Open http://localhost:4180 and log in with the user name `chris` and the password `chris1234`. You see the dashboard of `ARGUS`, the web interface of _ChRIS_:
 
 ![The ARGUS dashboard](docs/images/dashboard.png)
 
 ### 3. Run a plugin
 
-Press **OPEN HOME**, and then **CONSOLE** in the menu on the left. The console is a command line inside _ChRIS_: its files are the files stored in _ChRIS_, not the ones on your computer. List the installed plugins:
+On the dashboard, find the tile named **FILES** and press **uploads** in it. Your files open, with a menu on the left. Press **CONSOLE** in that menu. The console is a command line inside _ChRIS_: its files are the files stored in _ChRIS_, not the ones on your computer. List the installed plugins:
 
 ```shell
 ls /bin
@@ -64,6 +64,8 @@ pl-unstack-folders-v1.0.0
 
 The [tutorial](docs/tutorial.adoc) continues from here: it uploads a file, runs one of these plugins on it, finds the result, and then adds a plugin of your own. It takes about fifteen minutes.
 
+If you prefer your own terminal to a browser, `chell` gives you the same command line there. See [Log in from a terminal](docs/how-to.adoc#log-in-from-a-terminal).
+
 ### 4. Stop it
 
 ```shell
@@ -76,7 +78,7 @@ This removes the containers **and all the data** in this miniChRIS: users, uploa
 
 | What | Address | User name | Password |
 |---|---|---|---|
-| ARGUS, the web interface | http://localhost:4180 | `chris` | `chris1234` |
+| `ARGUS`, the web interface | http://localhost:4180 | `chris` | `chris1234` |
 | The _ChRIS_ API | http://localhost:8000/api/v1/ | `chris` | `chris1234` |
 | Administration pages | http://localhost:8000/chris-admin/ | `chris` | `chris1234` |
 | Orthanc, a small PACS ([optional](docs/how-to.adoc#use-the-pacs-services)) | http://localhost:8042 | none | none |
@@ -105,3 +107,9 @@ jobs:
 - [Concepts](docs/concepts.adoc): what each container does, what happens when a plugin runs, and where files are kept.
 - [How to](docs/how-to.adoc): instructions for single tasks, such as adding plugins, using the PACS services, reaching miniChRIS from another computer, and upgrading.
 - [Troubleshooting](docs/troubleshooting.adoc): error messages, with their causes and fixes.
+
+## Acknowledgements
+
+miniChRIS was created by Jennings Zhang, its original author. Subsequent work is by Rudolph Pienaar.
+
+To cite miniChRIS, use [`CITATION.cff`](CITATION.cff), or **Cite this repository** on its GitHub page.
