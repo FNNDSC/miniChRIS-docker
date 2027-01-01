@@ -171,7 +171,7 @@ Upgrade by starting over. *This deletes everything in your miniChRIS*, so downlo
 ----
 ./unmake.sh
 git pull
-docker compose --profile ui pull --ignore-buildable
+docker compose --profile ui pull
 ./minichris.sh
 ----
 
@@ -179,7 +179,7 @@ To move only the web interface to the latest release, and keep your data:
 
 [source,shell]
 ----
-docker compose build --pull --no-cache porter
+docker compose pull porter
 ./minichris.sh
 ----
 
