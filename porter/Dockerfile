@@ -1,7 +1,7 @@
 # porter: the web interface of miniChRIS (sign-in, ARGUS and the chell shell).
 #
 # The full Node image, not -slim: node-pty compiles from source on Linux.
-FROM docker.io/library/node:24.11.1-bookworm
+FROM docker.io/library/node:26.15.1-bookworm
 
 ARG PORTER_VERSION=latest
 RUN npm install -g "@fnndsc/porter@${PORTER_VERSION}" && npm cache clean --force
