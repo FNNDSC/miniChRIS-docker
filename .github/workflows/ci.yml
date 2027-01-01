@@ -12,7 +12,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: JS unit tests
         run: node wrapper.js test
       - name: miniChRIS
@@ -42,7 +42,7 @@ jobs:
   named-services:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Start only the named services
         uses: ./
         with:
@@ -58,7 +58,7 @@ jobs:
   web-interface:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Build the web interface from this commit
         run: docker compose build porter
       - name: Start miniChRIS as a person would
@@ -81,7 +81,7 @@ jobs:
     env:
       CONTAINER_ENGINE: podman
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Versions
         run: |
           podman --version
