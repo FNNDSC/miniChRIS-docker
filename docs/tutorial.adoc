@@ -45,6 +45,26 @@ putting hello.txt in /home/chris/uploads/first…
 ✓ /home/chris/uploads/first/hello.txt
 ----
 
+[[the-look-of-argus]]
+==== The look of `ARGUS`
+
+`ARGUS` is inspired by LCARS, the computer screens of _Star Trek_. This is the console with the list of plugins, after `ls /bin`:
+
+image::images/lcars.png[ARGUS in its LCARS look: a menu of colored blocks on the left, the console above, and a file listing below]
+
+The shapes do work here, and are not a skin over an ordinary page:
+
+* The blocks on the left are the menu. The outlined one, *FILES* here, is the view you are in.
+* The console and the listing are two views of one session. You typed `ls /bin` above, and the listing below shows `/bin`.
+* The color and icon of a row say what it is: orange for folders, green for plugins.
+* A bar that pulses slowly opens something. The one at the right edge is the drawer with *UPLOAD* in it, and the one at the top of the page is the header.
+
+`PHAROS` is a second look, designed for `ARGUS` itself and named after the lighthouse of Alexandria. It has square and cut corners, and labels in lower case. Everything stays in the same place and works the same way:
+
+image::images/pharos.png[The same screen in the PHAROS look, with cut corners and lower-case labels]
+
+To change the look, click the thin bar at the very top of the page to open the header, and press *MEDICAL* there. That is the name of the present color scheme. Each press moves to the next one, and `PHAROS` is two presses away. Your browser remembers the choice.
+
 === In a terminal, with `chell`
 
 `chell` is the command line that the `ARGUS` console shows. It also runs on your own computer, without a browser. It needs https://nodejs.org[Node.js] 20.12 or later:
