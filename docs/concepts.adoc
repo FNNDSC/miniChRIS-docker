@@ -15,7 +15,7 @@ Every service is a container, declared in `docker-compose.yml`. `docker compose 
 |Service |What it does
 
 |`chris`
-|The _ChRIS_ server, also called CUBE. It answers the API on port 8000. Everything else, the web interface included, works through this API.
+|The _ChRIS_ server, also called `CUBE`. It answers the API on port 8000. Everything else, the web interface included, works through this API.
 
 |`worker`, `worker_periodic`, `scheduler`
 |Do the server's slow work in the background: they submit plugin runs, check on them, and register results. They run the same image as `chris`.
@@ -30,14 +30,14 @@ Every service is a container, declared in `docker-compose.yml`. `docker compose 
 |RabbitMQ. It holds the tasks that `chris` hands to the workers.
 
 |`cache`
-|Dragonfly, a server compatible with Redis. CUBE keeps short-lived shared values in it.
+|Dragonfly, a server compatible with Redis. `CUBE` keeps short-lived shared values in it.
 |===
 
 A few services run once and exit, which is normal: `db_migrate` prepares the database, and the two named `…-volume-fix` set permissions on the storage.
 
 === Started for people, not in CI
 
-`porter`:: The web interface, on port 4180. porter logs you in and starts your session, and ARGUS is what you see in the browser. The same session has `chell`, the command line in the console. All three belong to the https://github.com/HARBOR-Medical-AI/mise[mise] project.
+`porter`:: The web interface, on port 4180. `porter` logs you in and starts your session, and `ARGUS` is what you see in the browser. The same session has `chell`, the command line in the console. All three belong to the https://github.com/HARBOR-Medical-AI/mise[`mise`] project.
 
 === Optional
 
@@ -55,16 +55,16 @@ These belong to Compose _profiles_, and start only when you ask for them.
 |`oxidicom`
 |Receives the images a PACS sends and stores them in _ChRIS_.
 |`nats`
-|Carries progress messages from `oxidicom` to CUBE.
+|Carries progress messages from `oxidicom` to `CUBE`.
 
 |`hasura`
 |`graphql-engine` and helpers
-|Hasura, a GraphQL server connected to CUBE's database.
+|Hasura, a GraphQL server connected to ``CUBE``'s database.
 |===
 
 === Used at start
 
-`chrisomatic`:: Reads `chrisomatic.yml` and makes CUBE match it: the user `chris`, the connection to `pfcon`, and the plugins. `minichris.sh` runs it after the services are up. It adds what is missing and leaves the rest, so running it again is safe.
+`chrisomatic`:: Reads `chrisomatic.yml` and makes `CUBE` match it: the user `chris`, the connection to `pfcon`, and the plugins. `minichris.sh` runs it after the services are up. It adds what is missing and leaves the rest, so running it again is safe.
 
 == What happens when a plugin runs
 
@@ -82,10 +82,10 @@ The plugin containers run beside the miniChRIS containers, in the same Docker. `
 It helps to keep three places apart:
 
 Your computer:: Your own files. _ChRIS_ does not see them until you upload them.
-_ChRIS_ storage:: A Docker volume named `minichris-files`. Uploads are in `/home/chris/uploads` and results are in `/home/chris/feeds`. ARGUS, the console and the API all show this storage.
+_ChRIS_ storage:: A Docker volume named `minichris-files`. Uploads are in `/home/chris/uploads` and results are in `/home/chris/feeds`. `ARGUS`, the console and the API all show this storage.
 Inside a plugin's container:: Two directories, one for input and one for output. The plugin sees only these.
 
-For this reason a path typed in the ARGUS console is never a path on your computer.
+For this reason a path typed in the `ARGUS` console is never a path on your computer.
 
 The database is in a second volume. `./unmake.sh` deletes both.
 
@@ -95,10 +95,10 @@ The database is in a second volume. `./unmake.sh` deletes both.
 * `pfcon` controls your computer's Docker. Whoever controls Docker controls the computer.
 * The web interface has a terminal, and everyone who logs in shares the same system user.
 
-For this reason ARGUS and `pfcon` accept connections only from the computer they run on. The _ChRIS_ API on port 8000, the queue on port 5672 and the optional services accept connections from your network. Use miniChRIS on a network you trust.
+For this reason `ARGUS` and `pfcon` accept connections only from the computer they run on. The _ChRIS_ API on port 8000, the queue on port 5672 and the optional services accept connections from your network. Use miniChRIS on a network you trust.
 
 == Other ways to run ChRIS
 
 https://chrisproject.org/docs/run/helm[Helm chart]:: For production, on Kubernetes or OpenShift.
-https://github.com/FNNDSC/ChRIS_ultron_backEnd[ChRIS_ultron_backEnd]:: The source of CUBE, with a development setup for people who change CUBE itself.
-https://github.com/HARBOR-Medical-AI/ChRIS-tug[ChRIS-tug]:: The planned successor to miniChRIS. It is not ready to use yet.
+https://github.com/FNNDSC/ChRIS_ultron_backEnd[`ChRIS_ultron_backEnd`]:: The source of `CUBE`, with a development setup for people who change `CUBE` itself.
+https://github.com/HARBOR-Medical-AI/ChRIS-tug[`ChRIS-tug`]:: The planned successor to miniChRIS. It is not ready to use yet.

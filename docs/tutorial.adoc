@@ -7,7 +7,7 @@ In this tutorial you upload a file to _ChRIS_, run a plugin on it, and find the 
 Two sets of files appear below, and they are separate:
 
 * *Your computer* has the files you see in your own terminal.
-* *_ChRIS_ storage* has the files you see in ARGUS. A path there starts with `/home/chris`, which the console shortens to `~`.
+* *_ChRIS_ storage* has the files you see in `ARGUS`. A path there starts with `/home/chris`, which the console shortens to `~`.
 
 == 1. Make a file to upload
 
@@ -20,8 +20,12 @@ echo "hello ChRIS" > hello.txt
 
 == 2. Upload it
 
+There are two ways: in the browser with `ARGUS`, or in your own terminal with `chell`. Do one of them. Both put the file in the same place, and the rest of the tutorial works with either.
+
+=== In the browser
+
 . Open http://localhost:4180 and log in as `chris`, password `chris1234`.
-. Press *OPEN HOME*. This opens your files in _ChRIS_ storage, and a menu on the left.
+. On the dashboard, find the tile named *FILES* and press *uploads* in it. This opens your files in _ChRIS_ storage, and a menu on the left.
 . Press *CONSOLE* in the menu, and make a folder:
 +
 [source,shell]
@@ -41,6 +45,41 @@ putting hello.txt in /home/chris/uploads/first…
 ✓ /home/chris/uploads/first/hello.txt
 ----
 
+=== In a terminal, with `chell`
+
+`chell` is the command line that the `ARGUS` console shows. It also runs on your own computer, without a browser. It needs https://nodejs.org[Node.js] 20.12 or later:
+
+[source,shell]
+----
+npm install -g @fnndsc/chell
+----
+
+. In the directory that has `hello.txt`, log in:
++
+[source,shell]
+----
+chell chris@http://localhost:8000/api/v1/
+----
++
+It asks for the password, which is `chris1234`. The prompt then shows who and where you are:
++
+----
+chris@http://localhost:8000/api/v1/:~$
+----
+. Make a folder, upload the file into it, and go there:
++
+[source,shell]
+----
+mkdir ~/uploads/first
+upload hello.txt ~/uploads/first
+cd ~/uploads/first
+ls
+----
+
+In `upload`, the first path is on your computer and the second is in _ChRIS_ storage. Every other path you type in `chell` is in _ChRIS_ storage.
+
+Where the next steps say "the console", type the same commands here. `exit` leaves `chell`, and keeps you logged in for the next time.
+
 == 3. Run a plugin on it
 
 `pl-simpledsapp` is a small demonstration plugin. It copies every file it is given and puts a prefix in front of the name. In the console, still in `~/uploads/first`, type:
@@ -57,6 +96,8 @@ feed 1 "first" — finishedSuccessfully · 2 nodes
 pl-dircopy_1  finishedSuccessfully
 └─ pl-simpledsapp_2  finishedSuccessfully
 ----
+
+`chell` on your own computer words this differently: it prints the folder the output will be in, and then `finished successfully`.
 
 You ran one plugin and _ChRIS_ shows two. An analysis in _ChRIS_, called a _feed_, always starts with a step that brings the data in. That step is the plugin `pl-dircopy`, and it was added for you. `pl-simpledsapp` then ran on its output. The numbers `1` and `2` count the plugin runs in this _ChRIS_, so yours are higher if you have run something before.
 
@@ -75,7 +116,12 @@ hello ChRIS
 
 The folder `home_chris_uploads_first` is named after the place the data came from, `/home/chris/uploads/first`. The file is `demo-hello.txt` because the prefix was `demo-`.
 
-To copy the result to your computer, open the file in the listing with a double-click and press *DOWNLOAD*.
+To copy the result to your computer, open the file in the listing with a double-click and press *DOWNLOAD*. In `chell` on your own computer, use `download`. The dot at the end means the directory you started `chell` in:
+
+[source,shell]
+----
+download ~/feeds/feed_1/pl-dircopy_1/pl-simpledsapp_2/data/home_chris_uploads_first/demo-hello.txt .
+----
 
 == 5. Add a plugin of your own
 
@@ -150,7 +196,7 @@ Run `./minichris.sh` again. It leaves the running services alone and registers w
 
 == 6. Run your plugin
 
-In the ARGUS console:
+In the `ARGUS` console:
 
 [source,shell]
 ----

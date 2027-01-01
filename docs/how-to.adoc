@@ -5,6 +5,31 @@
 
 Each section is one task, and you can read it on its own. Commands are typed in a terminal on your computer, in the `miniChRIS-docker` directory, unless the text says otherwise.
 
+[[log-in-from-a-terminal]]
+== Log in from a terminal
+
+`chell` is the command line of _ChRIS_. The `ARGUS` console shows it in the browser, and it also runs by itself on your computer. It needs https://nodejs.org[Node.js] 20.12 or later:
+
+[source,shell]
+----
+npm install -g @fnndsc/chell
+chell chris@http://localhost:8000/api/v1/
+----
+
+It asks for the password, `chris1234`, and then shows a prompt. Type `help` for the commands, and `exit` to leave.
+
+`chell` remembers the login, so the next time `chell` alone is enough. To forget it, type `logout`. After `./unmake.sh` the old login is no longer valid: log in again with the full command.
+
+To run commands without a prompt, as in a script, use `-c`. The quotes keep your own shell from changing the `~`:
+
+[source,shell]
+----
+chell -u chris -p chris1234 -c "ls ~/uploads" http://localhost:8000/api/v1/
+chell -c "upload hello.txt ~/uploads; ls ~/uploads"
+----
+
+The same works for any _ChRIS_: use its address, your user name and your password. Outside a demonstration, leave out `-p`, so that the password does not stay in your shell's history.
+
 [[add-plugins]]
 == Add plugins
 
@@ -31,7 +56,7 @@ Then apply the change:
 ./minichris.sh
 ----
 
-The https://github.com/FNNDSC/chrisomatic#plugins-and-pipelines[chrisomatic documentation] describes every form a line can take.
+The https://github.com/FNNDSC/chrisomatic#plugins-and-pipelines[`chrisomatic` documentation] describes every form a line can take.
 
 If you rebuild an image, give it a new version. _ChRIS_ keeps the description of a version that is already registered.
 
@@ -52,7 +77,7 @@ docker compose --profile pacs up -d
 curl http://localhost:8042/instances -H 'Content-Type: application/dicom' --data-binary @image.dcm
 ----
 
-. *Look for them from ChRIS.* In the ARGUS console, search by patient ID:
+. *Look for them from ChRIS.* In the `ARGUS` console, search by patient ID:
 +
 [source,shell]
 ----
@@ -111,7 +136,7 @@ The API is at `http://localhost:8000/api/v1/`, with the user `chris` and the pas
 CI=true ./minichris.sh
 ----
 
-This starts what GitHub Actions gets: the API, and no ARGUS.
+This starts what GitHub Actions gets: the API, and no `ARGUS`.
 
 [[reach-it-from-another-computer]]
 == Reach it from another computer
@@ -161,7 +186,7 @@ docker compose build --pull --no-cache porter
 [[use-hasura]]
 == Use Hasura
 
-https://hasura.io[Hasura] is a GraphQL server. This one is connected to CUBE's database.
+https://hasura.io[Hasura] is a GraphQL server. This one is connected to ``CUBE``'s database.
 
 [source,shell]
 ----
@@ -169,6 +194,11 @@ docker compose --profile hasura up -d
 ----
 
 Its console is at http://localhost:8090. No tables are published at first: choose them in the console, under *Data*.
+
+[[turn-the-sound-on]]
+== Turn the sound on
+
+`ARGUS` can play a sound when you press a button. In miniChRIS the sound is off at first. To hear it, press *uploads* in the *FILES* tile, click the thin bar at the very top of the page to open the header, and press *AUDIO OFF* there. Your browser remembers the choice.
 
 [[see-the-logs]]
 == See the logs
@@ -178,7 +208,7 @@ Its console is at http://localhost:8090. No tables are published at first: choos
 docker compose logs -f chris worker pfcon
 ----
 
-These three have most of what matters when a plugin does not run. xref:concepts.adoc[Concepts] says what each service does. The output of a plugin itself is in ARGUS, under *RUNS*.
+These three have most of what matters when a plugin does not run. xref:concepts.adoc[Concepts] says what each service does. The output of a plugin itself is in `ARGUS`, under *RUNS*.
 
 [[test-that-it-works]]
 == Test that it works

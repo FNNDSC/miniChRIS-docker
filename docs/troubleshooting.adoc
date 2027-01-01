@@ -55,7 +55,7 @@ If you do need it, go back to the version of this repository that made it, and d
 
 === `No such file or directory` for a file that is on your computer
 
-*Cause:* The ARGUS console shows _ChRIS_ storage, not your computer's files.
+*Cause:* The `ARGUS` console shows _ChRIS_ storage, not your computer's files.
 
 *Fix:* Upload the file first. The xref:tutorial.adoc[tutorial] shows how.
 
@@ -64,6 +64,12 @@ If you do need it, go back to the version of this repository that made it, and d
 *Cause:* The buttons for the listing are in a drawer, which is closed at first.
 
 *Fix:* Press *FILES*, and then click the narrow bright bar at the right edge of the listing.
+
+=== `chell` says `Invalid token`
+
+*Cause:* `chell` remembers a login from a miniChRIS that you have since deleted with `./unmake.sh`.
+
+*Fix:* Log in again with the full command, `chell chris@http://localhost:8000/api/v1/`.
 
 === The page does not open from another computer
 
