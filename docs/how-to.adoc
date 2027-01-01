@@ -128,6 +128,30 @@ The API is at `http://localhost:8000/api/v1/`, with the user `chris` and the pas
     services: chris
 ----
 
+[[use-podman]]
+== Use Podman
+
+miniChRIS uses Docker if it is installed, and Podman if it is not. On a computer that has both, ask for Podman the first time:
+
+[source,shell]
+----
+CONTAINER_ENGINE=podman ./minichris.sh
+----
+
+The choice is kept in the file `.env`, so later `./minichris.sh` and `./unmake.sh` use Podman too. Run `./unmake.sh` before you change to the other one: each has its own containers and data. `CONTAINER_ENGINE=docker ./minichris.sh` changes back.
+
+Podman needs two things:
+
+* The program `docker-compose`, version 2.6 or later. `podman compose` runs it. https://docs.docker.com/compose/install/standalone/[Install it], or use the one that comes with Docker. `podman-compose`, a different program, is not enough.
+* Its socket, through which miniChRIS starts plugins. `./minichris.sh` starts it for you on Linux. To do it yourself:
++
+[source,shell]
+----
+systemctl --user start podman.socket
+----
+
+You do not need to be `root`. Wherever this documentation says `docker`, type `podman`. In GitHub Actions, set `CONTAINER_ENGINE: podman` under `env` of the job.
+
 [[run-without-the-web-interface]]
 == Run without the web interface
 

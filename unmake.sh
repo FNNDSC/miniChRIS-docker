@@ -3,11 +3,13 @@
 # change to directory where this script lives
 cd "$(dirname "$(readlink -f "$0")")"
 
+source scripts/engine.sh
+
 set -ex
 
 # remove all plugin instance jobs
-pls=$(docker ps -q -a -f 'label=org.chrisproject.miniChRIS=plugininstance')
-[ -z "$pls" ] || docker rm -fv $pls
+pls=$("$engine" ps -q -a -f 'label=org.chrisproject.miniChRIS=plugininstance')
+[ -z "$pls" ] || "$engine" rm -fv $pls
 
 # stop and remove everything
-docker compose --profile '*' down -v --remove-orphans
+compose --profile '*' down -v --remove-orphans
