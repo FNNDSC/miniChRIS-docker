@@ -1,6 +1,7 @@
 # an ephemeral instance of ChRIS backend services for local development
 #
-# warning: /var/run/docker.sock is mounted into some services (notably pfcon, which runs plugins)
+# warning: the socket of Docker or Podman is mounted into some services (notably pfcon, which runs
+# plugins). DOCKER_SOCK is its path. For Podman, minichris.sh writes it to the file .env.
 
 services:
   chrisomatic:
@@ -9,8 +10,11 @@ services:
       - tools
     volumes:
       - "./chrisomatic.yml:/chrisomatic.yml:ro"
-      - "/var/run/docker.sock:/var/run/docker.sock:rw"
+      - "${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:rw"
     userns_mode: host
+    # SELinux would keep the container from the socket
+    security_opt:
+      - label=disable
     depends_on:
       - chris
     networks:
@@ -141,6 +145,8 @@ services:
   # CUBE's shared cache. CUBE requires it to be a different server from the queue.
   cache:
     image: ghcr.io/dragonflydb/dragonfly:v2.0.2
+    # the image's own user. Started as root, the image switches to it, and that can fail on Podman
+    user: dfly
     command: ["--version_check=false", "--cache_mode=true", "--dbfilename=", "--proactor_threads=1", "--maxmemory=256mb"]
     ulimits:
       memlock: -1
@@ -179,8 +185,11 @@ services:
       - "127.0.0.1:5005:5005"
     volumes:
       - chris_files:/var/local/storeBase
-      - /var/run/docker.sock:/var/run/docker.sock:rw
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:rw
     userns_mode: host
+    # SELinux would keep the container from the socket
+    security_opt:
+      - label=disable
     networks:
       local:
         aliases:
@@ -334,7 +343,7 @@ services:
       retries: 5
       start_period: 5s
   data-connector-agent:
-    image: hasura/graphql-data-connector:v2.40.0
+    image: docker.io/hasura/graphql-data-connector:v2.40.0
     restart: unless-stopped
     ports:
       - 8081:8081

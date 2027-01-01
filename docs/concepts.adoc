@@ -21,7 +21,7 @@ Every service is a container, declared in `docker-compose.yml`. `docker compose 
 |Do the server's slow work in the background: they submit plugin runs, check on them, and register results. They run the same image as `chris`.
 
 |`pfcon`
-|Runs plugins. The workers ask it to start a run, and it starts containers through your computer's Docker.
+|Runs plugins. The workers ask it to start a run, and it starts containers through your computer's Docker or Podman.
 
 |`db`
 |The PostgreSQL database: users, feeds, plugins, and the record of every file.
@@ -92,7 +92,7 @@ The database is in a second volume. `./unmake.sh` deletes both.
 == Why it is not for production
 
 * The passwords and keys are in this repository, for anyone to read.
-* `pfcon` controls your computer's Docker. Whoever controls Docker controls the computer.
+* `pfcon` controls your computer's Docker. Whoever controls Docker controls the computer. With Podman, they control what your own user can reach, or the whole computer if you run it as `root`.
 * The web interface has a terminal, and everyone who logs in shares the same system user.
 
 For this reason `ARGUS` and `pfcon` accept connections only from the computer they run on. The _ChRIS_ API on port 8000, the queue on port 5672 and the optional services accept connections from your network. Use miniChRIS on a network you trust.

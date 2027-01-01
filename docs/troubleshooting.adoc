@@ -13,6 +13,18 @@ This page lists messages you may see, with the cause and the fix of each. If you
 
 *Fix:* https://docs.docker.com/compose/install/linux/[Install the Compose plugin]. `docker compose version` must then print 2.6 or later.
 
+=== `miniChRIS: Podman needs the program docker-compose`
+
+*Cause:* Podman has no Compose of its own. It runs another program for that, and found none, or found `podman-compose`, which lacks features that miniChRIS needs.
+
+*Fix:* https://docs.docker.com/compose/install/standalone/[Install `docker-compose`]. `podman compose version` must then print `Docker Compose version`.
+
+=== `miniChRIS: Podman is not listening on …`
+
+*Cause:* miniChRIS starts plugins through Podman's socket, and it could not start the socket for you. This happens where `systemd` does not manage your session, for example after `su`.
+
+*Fix:* Log in as yourself, and run the command that the message shows.
+
 === `dependency failed to start: container …-db-1 is unhealthy`
 
 *Cause:* Usually, data from an older miniChRIS. `docker compose logs db` then says `database files are incompatible with server`. Each major version of PostgreSQL has its own file format, and it refuses to open another's. It does not change the old files.

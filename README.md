@@ -7,7 +7,7 @@
 
 [_ChRIS_](https://chrisproject.org) is an open-source system for running analysis programs, called _plugins_, over data. You upload files, choose a plugin, and _ChRIS_ runs it in a container, keeps the results, and records how each result was made. It grew up in medical imaging, but a plugin can compute anything.
 
-miniChRIS is a complete _ChRIS_ that runs on one computer. One command starts the server, its database, the service that runs plugins, and a web interface, all as Docker containers.
+miniChRIS is a complete _ChRIS_ that runs on one computer. One command starts the server, its database, the service that runs plugins, and a web interface, all as containers, in Docker or Podman.
 
 ## Why it exists
 
@@ -26,7 +26,7 @@ It serves three kinds of people:
 
 ## How to use it
 
-You need git and Docker, with Docker Compose 2.6 or later. `docker compose version` prints the version you have.
+You need git and Docker, with Docker Compose 2.6 or later. `docker compose version` prints the version you have. Podman works too: see [Use Podman](docs/how-to.adoc#use-podman).
 
 ### 1. Start it
 

@@ -75,3 +75,43 @@ jobs:
       - name: Stop
         if: always()
         run: ./unmake.sh
+
+  podman:
+    runs-on: ubuntu-latest
+    env:
+      CONTAINER_ENGINE: podman
+    steps:
+      - uses: actions/checkout@v6
+      - name: Versions
+        run: |
+          podman --version
+          podman compose version
+      - name: Build the web interface from this commit
+        run: podman build -t ghcr.io/fnndsc/minichris-porter:latest porter
+      - name: Start miniChRIS as a person would
+        run: CI=false ./minichris.sh
+      - name: Check that it runs in Podman, and not in Docker
+        run: |
+          podman ps --format '{{.Names}}' | grep -qx chris
+          [ -z "$(docker ps -q)" ]
+      - name: Run pl-dircopy
+        run: ./test.sh
+      - name: Log in
+        run: |
+          status="$(
+            curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --retry 10 --retry-all-errors \
+              -H 'Origin: http://localhost:4180' \
+              -d username=chris -d password=chris1234 http://localhost:4180/login
+          )"
+          echo "$status"
+          [[ "$status" = "303 "*"/greet/"* ]]
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          podman ps -a
+          for name in pfcon chris; do podman logs --tail 50 "$name" || true; done
+      - name: Stop
+        if: always()
+        run: |
+          ./unmake.sh
+          [ -z "$(podman ps -aq)" ]
