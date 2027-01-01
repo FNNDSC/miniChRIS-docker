@@ -59,11 +59,17 @@ The shapes do work here, and are not a skin over an ordinary page:
 * The color and icon of a row say what it is: orange for folders, green for plugins.
 * A bar that pulses slowly opens something. The one at the right edge is the drawer with *UPLOAD* in it, and the one at the top of the page is the header.
 
-`PHAROS` is a second look, designed for `ARGUS` itself and named after the lighthouse of Alexandria. It has square and cut corners, and labels in lower case. Everything stays in the same place and works the same way:
+`PHAROS` is a second look, designed for `ARGUS` itself and named after the lighthouse of Alexandria. Each pane is a plain outline, and its controls are folded away behind filled corners. The menu, the console and the listing stay in the same places:
 
-image::images/pharos.png[The same screen in the PHAROS look, with cut corners and lower-case labels]
+image::images/pharos.png[The same screen in the PHAROS look: plain outlined panes, with filled corners that hide their controls]
 
-To change the look, click the thin bar at the very top of the page to open the header, and press *MEDICAL* there. That is the name of the present color scheme. Each press moves to the next one, and `PHAROS` is two presses away. Your browser remembers the choice.
+`PHAROS` has no bright bars to press. Press a corner instead:
+
+* Bottom right of the listing: *UPLOAD* and the other file buttons.
+* Top left of a pane: the controls of that pane, such as split, zoom and close.
+* Top left of the page: the header.
+
+To change the look, click the thin bar at the very top of the page to open the header, and press *MEDICAL* there. That is the name of the present color scheme. Each press moves to the next one, and `PHAROS` is two presses away. _ChRIS_ remembers the choice, also when you log in from another browser.
 
 === In a terminal, with `chell`
 
